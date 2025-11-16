@@ -1,0 +1,873 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>BVG Departures</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+            background: #000;
+            min-height: 100vh;
+            overflow: hidden;
+        }
+
+        /* Setup Page Styles */
+        body.setup-mode {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            padding: 20px;
+            overflow: auto;
+        }
+
+        .setup-page {
+            display: none;
+        }
+
+        body.setup-mode .setup-page {
+            display: block;
+        }
+
+        body.setup-mode .display-page {
+            display: none;
+        }
+
+        .container {
+            max-width: 900px;
+            margin: 0 auto;
+        }
+
+        .header {
+            text-align: center;
+            color: white;
+            margin-bottom: 30px;
+        }
+
+        .header h1 {
+            font-size: 2.5em;
+            margin-bottom: 10px;
+        }
+
+        .search-box {
+            background: white;
+            padding: 25px;
+            border-radius: 15px;
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.2);
+            margin-bottom: 30px;
+        }
+
+        .search-input-wrapper {
+            position: relative;
+            margin-bottom: 15px;
+        }
+
+        input[type="text"] {
+            width: 100%;
+            padding: 15px;
+            font-size: 16px;
+            border: 2px solid #e0e0e0;
+            border-radius: 10px;
+            transition: border-color 0.3s;
+        }
+
+        input[type="text"]:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        .suggestions {
+            position: absolute;
+            top: 100%;
+            left: 0;
+            right: 0;
+            background: white;
+            border: 2px solid #667eea;
+            border-top: none;
+            border-radius: 0 0 10px 10px;
+            max-height: 300px;
+            overflow-y: auto;
+            z-index: 1000;
+            display: none;
+        }
+
+        .suggestions.show {
+            display: block;
+        }
+
+        .suggestion-item {
+            padding: 12px 15px;
+            cursor: pointer;
+            transition: background-color 0.2s;
+            border-bottom: 1px solid #f0f0f0;
+        }
+
+        .suggestion-item:last-child {
+            border-bottom: none;
+        }
+
+        .suggestion-item:hover {
+            background-color: #f5f5f5;
+        }
+
+        .suggestion-name {
+            font-weight: 600;
+            color: #333;
+        }
+
+        .suggestion-type {
+            font-size: 0.85em;
+            color: #666;
+            margin-left: 10px;
+        }
+
+        .platform-filter {
+            background: white;
+            padding: 25px;
+            border-radius: 15px;
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.2);
+            margin-bottom: 30px;
+            display: none;
+        }
+
+        .platform-filter.show {
+            display: block;
+        }
+
+        .platform-filter h3 {
+            color: #333;
+            margin-bottom: 15px;
+        }
+
+        .platform-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+
+        .platform-option {
+            background: #f5f5f5;
+            border: 2px solid #e0e0e0;
+            padding: 15px;
+            border-radius: 10px;
+            cursor: pointer;
+            transition: all 0.3s;
+            text-align: left;
+        }
+
+        .platform-option:hover {
+            border-color: #667eea;
+            background: #f0f4ff;
+        }
+
+        .platform-option.selected {
+            border-color: #667eea;
+            background: #667eea;
+            color: white;
+        }
+
+        .platform-option .platform-name {
+            font-weight: bold;
+            font-size: 1.1em;
+            margin-bottom: 5px;
+        }
+
+        .platform-option .platform-direction {
+            font-size: 0.9em;
+            opacity: 0.8;
+        }
+
+        .action-buttons {
+            display: flex;
+            gap: 10px;
+            justify-content: center;
+        }
+
+        .btn {
+            padding: 15px 30px;
+            border: none;
+            border-radius: 10px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .btn-primary {
+            background: #667eea;
+            color: white;
+        }
+
+        .btn-primary:hover {
+            background: #5568d3;
+        }
+
+        .btn-primary:disabled {
+            background: #ccc;
+            cursor: not-allowed;
+        }
+
+        .saved-selections {
+            background: white;
+            padding: 25px;
+            border-radius: 15px;
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.2);
+            margin-bottom: 30px;
+        }
+
+        .saved-selections h3 {
+            color: #333;
+            margin-bottom: 15px;
+        }
+
+        .saved-item {
+            background: #f5f5f5;
+            padding: 15px;
+            border-radius: 10px;
+            margin-bottom: 10px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            cursor: pointer;
+            transition: background-color 0.2s;
+        }
+
+        .saved-item:hover {
+            background: #e8e8e8;
+        }
+
+        .saved-item-info {
+            flex: 1;
+        }
+
+        .saved-item-name {
+            font-weight: 600;
+            color: #333;
+            margin-bottom: 3px;
+        }
+
+        .saved-item-details {
+            font-size: 0.9em;
+            color: #666;
+        }
+
+        .saved-item-delete {
+            background: #ff4444;
+            color: white;
+            border: none;
+            padding: 8px 15px;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 14px;
+        }
+
+        .saved-item-delete:hover {
+            background: #cc0000;
+        }
+
+        .loading {
+            text-align: center;
+            padding: 40px;
+            color: #667eea;
+            font-size: 18px;
+        }
+
+        .no-results {
+            text-align: center;
+            padding: 20px;
+            color: #666;
+        }
+
+        /* Display Page Styles - LED Board */
+        .display-page {
+            display: none;
+            width: 100vw;
+            height: 100vh;
+            background: #000;
+            position: relative;
+        }
+
+        body.display-mode .display-page {
+            display: flex;
+            flex-direction: column;
+        }
+
+        body.display-mode .setup-page {
+            display: none;
+        }
+
+        .display-header {
+            background: #1a1a1a;
+            padding: 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 2px solid #333;
+        }
+
+        .display-station-info {
+            color: #ffa500;
+            font-size: 1.5em;
+            font-weight: bold;
+        }
+
+        .display-controls {
+            display: flex;
+            gap: 10px;
+        }
+
+        .display-btn {
+            background: #333;
+            color: #ffa500;
+            border: 1px solid #ffa500;
+            padding: 10px 20px;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 14px;
+            transition: all 0.3s;
+        }
+
+        .display-btn:hover {
+            background: #ffa500;
+            color: #000;
+        }
+
+        .led-board {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            padding: 40px;
+            gap: 0;
+        }
+
+        .led-row {
+            background: #0a0a0a;
+            border: none;
+            border-bottom: 1px solid #1a1a1a;
+            padding: 30px 40px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            min-height: 120px;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .led-row:last-child {
+            border-bottom: none;
+        }
+
+        .led-row::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: radial-gradient(ellipse at center, rgba(255, 165, 0, 0.05) 0%, transparent 70%);
+            pointer-events: none;
+        }
+
+        .led-destination {
+            color: #ffa500;
+            font-size: 3em;
+            font-weight: bold;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            text-shadow: 0 0 10px rgba(255, 165, 0, 0.5);
+            font-family: 'Courier New', monospace;
+        }
+
+        .led-time {
+            color: #ffa500;
+            font-size: 3.5em;
+            font-weight: bold;
+            text-align: right;
+            min-width: 200px;
+            text-shadow: 0 0 10px rgba(255, 165, 0, 0.5);
+            font-family: 'Courier New', monospace;
+        }
+
+        .led-time.soon {
+            animation: blink 1s infinite;
+        }
+
+        @keyframes blink {
+            0%, 50% { opacity: 1; }
+            51%, 100% { opacity: 0.3; }
+        }
+
+        .led-empty {
+            opacity: 0.3;
+        }
+
+        .led-empty .led-destination {
+            color: #444;
+            text-shadow: none;
+        }
+
+        .led-empty .led-time {
+            color: #444;
+            text-shadow: none;
+        }
+
+        @media (max-width: 768px) {
+            .platform-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .led-destination {
+                font-size: 1.8em;
+            }
+
+            .led-time {
+                font-size: 2em;
+                min-width: 120px;
+            }
+
+            .led-row {
+                padding: 20px;
+                min-height: 80px;
+            }
+
+            .display-station-info {
+                font-size: 1.2em;
+            }
+        }
+    </style>
+</head>
+<body class="setup-mode">
+    <!-- Setup Page -->
+    <div class="setup-page">
+        <div class="container">
+            <div class="header">
+                <h1>🚇 BVG Departures</h1>
+                <p>Configure your departure board</p>
+            </div>
+
+            <!-- Saved Selections -->
+            <div class="saved-selections" id="savedSelections">
+                <h3>Saved Configurations</h3>
+                <div id="savedList"></div>
+            </div>
+
+            <!-- Search Box -->
+            <div class="search-box">
+                <h3 style="margin-bottom: 15px; color: #333;">Search Station</h3>
+                <div class="search-input-wrapper">
+                    <input
+                        type="text"
+                        id="stationSearch"
+                        placeholder="Search for a station (e.g., Alexanderplatz, Hauptbahnhof...)"
+                        autocomplete="off"
+                    >
+                    <div class="suggestions" id="suggestions"></div>
+                </div>
+            </div>
+
+            <!-- Platform Selection -->
+            <div class="platform-filter" id="platformFilter">
+                <h3>Select Platform/Direction</h3>
+                <div class="platform-grid" id="platformGrid"></div>
+                <div class="action-buttons">
+                    <button class="btn btn-primary" id="startDisplayBtn" disabled>Start Display</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Display Page -->
+    <div class="display-page">
+        <div class="display-header">
+            <div class="display-station-info" id="displayStationInfo">
+                Loading...
+            </div>
+            <div class="display-controls">
+                <button class="display-btn" id="settingsBtn">⚙️ Settings</button>
+            </div>
+        </div>
+        <div class="led-board" id="ledBoard">
+            <div class="led-row led-empty">
+                <div class="led-destination">---</div>
+                <div class="led-time">--</div>
+            </div>
+            <div class="led-row led-empty">
+                <div class="led-destination">---</div>
+                <div class="led-time">--</div>
+            </div>
+            <div class="led-row led-empty">
+                <div class="led-destination">---</div>
+                <div class="led-time">--</div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const API_BASE = 'https://v6.bvg.transport.rest';
+
+        // State
+        let selectedStationId = null;
+        let selectedStationName = null;
+        let selectedPlatform = null;
+        let selectedDirection = null;
+        let allDepartures = [];
+        let searchTimeout = null;
+        let displayInterval = null;
+
+        // DOM Elements
+        const stationSearchInput = document.getElementById('stationSearch');
+        const suggestionsDiv = document.getElementById('suggestions');
+        const platformFilter = document.getElementById('platformFilter');
+        const platformGrid = document.getElementById('platformGrid');
+        const startDisplayBtn = document.getElementById('startDisplayBtn');
+        const savedList = document.getElementById('savedList');
+        const settingsBtn = document.getElementById('settingsBtn');
+        const displayStationInfo = document.getElementById('displayStationInfo');
+        const ledBoard = document.getElementById('ledBoard');
+
+        // Initialize
+        loadSavedSelections();
+
+        // Search for stations as user types
+        stationSearchInput.addEventListener('input', (e) => {
+            const query = e.target.value.trim();
+            clearTimeout(searchTimeout);
+
+            if (query.length < 2) {
+                suggestionsDiv.classList.remove('show');
+                return;
+            }
+
+            searchTimeout = setTimeout(() => searchStations(query), 300);
+        });
+
+        // Search stations
+        async function searchStations(query) {
+            try {
+                const response = await fetch(`${API_BASE}/locations?query=${encodeURIComponent(query)}&results=10`);
+                const data = await response.json();
+                const stops = data.filter(item => item.type === 'stop' || item.type === 'station');
+                displaySuggestions(stops);
+            } catch (error) {
+                console.error('Error searching stations:', error);
+            }
+        }
+
+        // Display station suggestions
+        function displaySuggestions(stops) {
+            if (stops.length === 0) {
+                suggestionsDiv.innerHTML = '<div class="suggestion-item">No stations found</div>';
+                suggestionsDiv.classList.add('show');
+                return;
+            }
+
+            suggestionsDiv.innerHTML = stops.map(stop => `
+                <div class="suggestion-item" data-id="${stop.id}" data-name="${stop.name}">
+                    <span class="suggestion-name">${stop.name}</span>
+                </div>
+            `).join('');
+
+            suggestionsDiv.classList.add('show');
+
+            suggestionsDiv.querySelectorAll('.suggestion-item').forEach(item => {
+                item.addEventListener('click', () => {
+                    const id = item.getAttribute('data-id');
+                    const name = item.getAttribute('data-name');
+                    if (id) {
+                        selectStation(id, name);
+                    }
+                });
+            });
+        }
+
+        // Select a station
+        function selectStation(id, name) {
+            selectedStationId = id;
+            selectedStationName = name;
+            selectedPlatform = null;
+            selectedDirection = null;
+
+            stationSearchInput.value = name;
+            suggestionsDiv.classList.remove('show');
+            startDisplayBtn.disabled = true;
+
+            loadPlatforms();
+        }
+
+        // Load platforms
+        async function loadPlatforms() {
+            platformGrid.innerHTML = '<div class="loading">Loading platforms...</div>';
+            platformFilter.classList.add('show');
+
+            try {
+                const response = await fetch(`${API_BASE}/stops/${encodeURIComponent(selectedStationId)}/departures?duration=60&results=100`);
+                if (!response.ok) throw new Error(`API error: ${response.status}`);
+
+                const data = await response.json();
+                if (!data.departures || data.departures.length === 0) {
+                    platformGrid.innerHTML = '<div class="no-results">No upcoming departures found</div>';
+                    return;
+                }
+
+                allDepartures = data.departures;
+                displayPlatformOptions(data.departures);
+            } catch (error) {
+                console.error('Error loading departures:', error);
+                platformGrid.innerHTML = `<div style="color: #cc0000; padding: 20px;">Error loading platforms: ${error.message}</div>`;
+            }
+        }
+
+        // Display platform options
+        function displayPlatformOptions(departures) {
+            const platformMap = new Map();
+
+            departures.forEach(dep => {
+                const platform = dep.platform || 'N/A';
+                const direction = dep.direction;
+                const line = dep.line.name;
+                const key = `${platform}|${direction}`;
+
+                if (!platformMap.has(key)) {
+                    platformMap.set(key, {
+                        platform,
+                        direction,
+                        lines: new Set(),
+                    });
+                }
+
+                platformMap.get(key).lines.add(line);
+            });
+
+            const options = Array.from(platformMap.values()).sort((a, b) => {
+                if (a.platform !== b.platform) {
+                    const aNum = parseInt(a.platform);
+                    const bNum = parseInt(b.platform);
+                    if (!isNaN(aNum) && !isNaN(bNum)) return aNum - bNum;
+                    return a.platform.localeCompare(b.platform);
+                }
+                return a.direction.localeCompare(b.direction);
+            });
+
+            platformGrid.innerHTML = options.map(opt => {
+                const lines = Array.from(opt.lines).join(', ');
+                return `
+                    <div class="platform-option" data-platform="${opt.platform}" data-direction="${opt.direction}">
+                        <div class="platform-name">Platform ${opt.platform}</div>
+                        <div class="platform-direction">→ ${opt.direction}</div>
+                        <div class="platform-direction" style="margin-top: 5px; font-size: 0.85em;">${lines}</div>
+                    </div>
+                `;
+            }).join('');
+
+            platformGrid.querySelectorAll('.platform-option').forEach(option => {
+                option.addEventListener('click', () => {
+                    const platform = option.getAttribute('data-platform');
+                    const direction = option.getAttribute('data-direction');
+                    selectPlatform(platform, direction);
+                });
+            });
+        }
+
+        // Select platform
+        function selectPlatform(platform, direction) {
+            selectedPlatform = platform;
+            selectedDirection = direction;
+
+            platformGrid.querySelectorAll('.platform-option').forEach(opt => {
+                opt.classList.remove('selected');
+            });
+
+            const selectedOption = platformGrid.querySelector(
+                `[data-platform="${platform}"][data-direction="${direction}"]`
+            );
+            if (selectedOption) {
+                selectedOption.classList.add('selected');
+            }
+
+            startDisplayBtn.disabled = false;
+        }
+
+        // Start display
+        startDisplayBtn.addEventListener('click', () => {
+            saveSelection();
+            switchToDisplayMode();
+        });
+
+        // Settings button
+        settingsBtn.addEventListener('click', () => {
+            stopDisplay();
+            switchToSetupMode();
+        });
+
+        // Switch modes
+        function switchToDisplayMode() {
+            document.body.classList.remove('setup-mode');
+            document.body.classList.add('display-mode');
+            displayStationInfo.textContent = `${selectedStationName} - Platform ${selectedPlatform} → ${selectedDirection}`;
+            startDisplay();
+        }
+
+        function switchToSetupMode() {
+            document.body.classList.remove('display-mode');
+            document.body.classList.add('setup-mode');
+        }
+
+        // Display functions
+        function startDisplay() {
+            updateDisplay();
+            displayInterval = setInterval(updateDisplay, 15000); // Update every 15 seconds
+        }
+
+        function stopDisplay() {
+            if (displayInterval) {
+                clearInterval(displayInterval);
+                displayInterval = null;
+            }
+        }
+
+        async function updateDisplay() {
+            try {
+                const response = await fetch(`${API_BASE}/stops/${encodeURIComponent(selectedStationId)}/departures?duration=60&results=100`);
+                if (!response.ok) throw new Error(`API error: ${response.status}`);
+
+                const data = await response.json();
+                if (!data.departures) return;
+
+                // Filter for selected platform and direction
+                const filtered = data.departures.filter(dep => {
+                    const platformMatch = dep.platform === selectedPlatform || (!dep.platform && selectedPlatform === 'N/A');
+                    const directionMatch = dep.direction === selectedDirection;
+                    return platformMatch && directionMatch;
+                }).slice(0, 3); // Only show first 3
+
+                renderLEDBoard(filtered);
+            } catch (error) {
+                console.error('Error updating display:', error);
+            }
+        }
+
+        function renderLEDBoard(departures) {
+            const rows = ledBoard.querySelectorAll('.led-row');
+
+            for (let i = 0; i < 3; i++) {
+                const row = rows[i];
+                const destination = row.querySelector('.led-destination');
+                const time = row.querySelector('.led-time');
+
+                if (departures[i]) {
+                    const dep = departures[i];
+                    const when = new Date(dep.when);
+                    const now = new Date();
+                    const diffMinutes = Math.floor((when - now) / 60000);
+
+                    row.classList.remove('led-empty');
+                    destination.textContent = dep.direction;
+
+                    if (diffMinutes <= 0) {
+                        time.textContent = 'NOW';
+                        time.classList.add('soon');
+                    } else if (diffMinutes === 1) {
+                        time.textContent = '1 min';
+                        time.classList.add('soon');
+                    } else {
+                        time.textContent = `${diffMinutes} min`;
+                        time.classList.remove('soon');
+                    }
+                } else {
+                    row.classList.add('led-empty');
+                    destination.textContent = '---';
+                    time.textContent = '--';
+                    time.classList.remove('soon');
+                }
+            }
+        }
+
+        // Local Storage
+        function saveSelection() {
+            const saved = JSON.parse(localStorage.getItem('bvg-saved') || '[]');
+
+            const newSelection = {
+                id: Date.now(),
+                stationId: selectedStationId,
+                stationName: selectedStationName,
+                platform: selectedPlatform,
+                direction: selectedDirection,
+            };
+
+            // Check if this combination already exists
+            const exists = saved.find(s =>
+                s.stationId === newSelection.stationId &&
+                s.platform === newSelection.platform &&
+                s.direction === newSelection.direction
+            );
+
+            if (!exists) {
+                saved.unshift(newSelection);
+                localStorage.setItem('bvg-saved', JSON.stringify(saved.slice(0, 10))); // Keep max 10
+                loadSavedSelections();
+            }
+        }
+
+        function loadSavedSelections() {
+            const saved = JSON.parse(localStorage.getItem('bvg-saved') || '[]');
+
+            if (saved.length === 0) {
+                savedList.innerHTML = '<div class="no-results">No saved configurations yet</div>';
+                return;
+            }
+
+            savedList.innerHTML = saved.map(item => `
+                <div class="saved-item" data-id="${item.id}">
+                    <div class="saved-item-info">
+                        <div class="saved-item-name">${item.stationName}</div>
+                        <div class="saved-item-details">Platform ${item.platform} → ${item.direction}</div>
+                    </div>
+                    <button class="saved-item-delete" onclick="deleteSaved(${item.id}); event.stopPropagation();">Delete</button>
+                </div>
+            `).join('');
+
+            // Add click handlers
+            savedList.querySelectorAll('.saved-item').forEach(item => {
+                item.addEventListener('click', () => {
+                    const id = parseInt(item.getAttribute('data-id'));
+                    loadSaved(id);
+                });
+            });
+        }
+
+        function loadSaved(id) {
+            const saved = JSON.parse(localStorage.getItem('bvg-saved') || '[]');
+            const item = saved.find(s => s.id === id);
+
+            if (item) {
+                selectedStationId = item.stationId;
+                selectedStationName = item.stationName;
+                selectedPlatform = item.platform;
+                selectedDirection = item.direction;
+
+                switchToDisplayMode();
+            }
+        }
+
+        function deleteSaved(id) {
+            const saved = JSON.parse(localStorage.getItem('bvg-saved') || '[]');
+            const filtered = saved.filter(s => s.id !== id);
+            localStorage.setItem('bvg-saved', JSON.stringify(filtered));
+            loadSavedSelections();
+        }
+
+        // Close suggestions when clicking outside
+        document.addEventListener('click', (e) => {
+            if (!stationSearchInput.contains(e.target) && !suggestionsDiv.contains(e.target)) {
+                suggestionsDiv.classList.remove('show');
+            }
+        });
+    </script>
+</body>
+</html>
